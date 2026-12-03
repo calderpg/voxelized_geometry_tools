@@ -131,7 +131,6 @@ void CpuPointCloudVoxelizer::CombineAndFilterGrids(
 }
 
 VoxelizerRuntime CpuPointCloudVoxelizer::DoVoxelizePointClouds(
-    const OccupancyMap& static_environment,
     const PointCloudVoxelizationFilterOptions& filter_options,
     const std::vector<PointCloudWrapperSharedPtr>& pointclouds,
     OccupancyMap& output_environment) const
@@ -139,9 +138,9 @@ VoxelizerRuntime CpuPointCloudVoxelizer::DoVoxelizePointClouds(
   const std::chrono::time_point<std::chrono::steady_clock> start_time =
       std::chrono::steady_clock::now();
   // Pose of grid G in world W.
-  const Eigen::Isometry3d& X_WG = static_environment.OriginTransform();
+  const Eigen::Isometry3d& X_WG = output_environment.OriginTransform();
   // Get grid resolution and size parameters.
-  const auto& grid_sizes = static_environment.ControlSizes();
+  const auto& grid_sizes = output_environment.ControlSizes();
   // For each cloud, raycast it into its own "tracking grid"
   VectorCpuVoxelizationTrackingGrid tracking_grids(
       pointclouds.size(),

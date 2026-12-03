@@ -335,6 +335,8 @@ void kernel FilterGrids(
 {
   const int voxel_index = get_global_id(0);
   const float current_occupancy = filter_grid[voxel_index];
+  // Filled cells stay filled, we don't work with them.
+  // We only change cells that are unknown or empty.
   if (current_occupancy <= 0.5f)
   {
     int cameras_seen_filled = 0;

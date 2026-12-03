@@ -244,14 +244,14 @@ public:
   virtual ~PointCloudVoxelizationInterface() {}
 
   OccupancyMap VoxelizePointClouds(
-      const OccupancyMap& static_environment,
+      const OccupancyMap& prototype_environment,
       const PointCloudVoxelizationFilterOptions& filter_options,
       const std::vector<PointCloudWrapperSharedPtr>& pointclouds,
       const std::function<void(const VoxelizerRuntime&)>&
           runtime_log_fn = {}) const {
-    OccupancyMap output_environment = static_environment;
-    const auto voxelizer_runtime = VoxelizePointClouds(
-        static_environment, filter_options, pointclouds, output_environment);
+    OccupancyMap output_environment = prototype_environment;
+    const auto voxelizer_runtime =
+        VoxelizePointClouds(filter_options, pointclouds, output_environment);
     if (runtime_log_fn)
     {
       runtime_log_fn(voxelizer_runtime);
@@ -259,24 +259,16 @@ public:
     return output_environment;
   }
 
+  // NOTE: Filled voxels in output_environment are left unchanged! If you want
+  // the entire output environment populated every time, you must reset the
+  // output environment to empty (0.0) or unknown (0.5) occupancy first.
   VoxelizerRuntime VoxelizePointClouds(
-      const OccupancyMap& static_environment,
       const PointCloudVoxelizationFilterOptions& filter_options,
       const std::vector<PointCloudWrapperSharedPtr>& pointclouds,
       OccupancyMap& output_environment) const {
-    if (!static_environment.IsInitialized())
-    {
-      throw std::invalid_argument("!static_environment.IsInitialized()");
-    }
     if (!output_environment.IsInitialized())
     {
       throw std::invalid_argument("!output_environment.IsInitialized()");
-    }
-    if (static_environment.ControlSizes() != output_environment.ControlSizes())
-    {
-      throw std::invalid_argument(
-          "static_environment.ControlSizes() != "
-          "output_environment.ControlSizes()");
     }
     for (size_t idx = 0; idx < pointclouds.size(); idx++)
     {
@@ -288,12 +280,11 @@ public:
       }
     }
     return DoVoxelizePointClouds(
-        static_environment, filter_options, pointclouds, output_environment);
+        filter_options, pointclouds, output_environment);
   }
 
 protected:
   virtual VoxelizerRuntime DoVoxelizePointClouds(
-      const OccupancyMap& static_environment,
       const PointCloudVoxelizationFilterOptions& filter_options,
       const std::vector<PointCloudWrapperSharedPtr>& pointclouds,
       OccupancyMap& output_environment) const = 0;

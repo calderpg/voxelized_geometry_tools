@@ -63,7 +63,6 @@ DevicePointCloudVoxelizer::DevicePointCloudVoxelizer(
 }
 
 VoxelizerRuntime DevicePointCloudVoxelizer::DoVoxelizePointClouds(
-    const OccupancyMap& static_environment,
     const PointCloudVoxelizationFilterOptions& filter_options,
     const std::vector<PointCloudWrapperSharedPtr>& pointclouds,
     OccupancyMap& output_environment) const
@@ -81,7 +80,7 @@ VoxelizerRuntime DevicePointCloudVoxelizer::DoVoxelizePointClouds(
 
   std::unique_ptr<TrackingGridsHandle> tracking_grids =
       helper_interface_->PrepareTrackingGrids(
-          static_environment.NumTotalVoxels(),
+          output_environment.NumTotalVoxels(),
           static_cast<int32_t>(num_tracking_grids));
   if (tracking_grids->GetNumTrackingGrids() != num_tracking_grids)
   {
@@ -89,23 +88,23 @@ VoxelizerRuntime DevicePointCloudVoxelizer::DoVoxelizePointClouds(
   }
 
   // Get X_GW, the transform from grid origin to world
-  const Eigen::Isometry3d& X_GW = static_environment.InverseOriginTransform();
+  const Eigen::Isometry3d& X_GW = output_environment.InverseOriginTransform();
 
   // Prepare grid data
-  const float voxel_size = static_cast<float>(static_environment.VoxelXSize());
+  const float voxel_size = static_cast<float>(output_environment.VoxelXSize());
   const float inverse_voxel_size =
-      static_cast<float>(static_environment.ControlSizes().InverseVoxelXSize());
+      static_cast<float>(output_environment.ControlSizes().InverseVoxelXSize());
 
-  const float grid_x_size = static_cast<float>(static_environment.GridXSize());
-  const float grid_y_size = static_cast<float>(static_environment.GridYSize());
-  const float grid_z_size = static_cast<float>(static_environment.GridZSize());
+  const float grid_x_size = static_cast<float>(output_environment.GridXSize());
+  const float grid_y_size = static_cast<float>(output_environment.GridYSize());
+  const float grid_z_size = static_cast<float>(output_environment.GridZSize());
 
   const int32_t num_x_voxels =
-      static_cast<int32_t>(static_environment.NumXVoxels());
+      static_cast<int32_t>(output_environment.NumXVoxels());
   const int32_t num_y_voxels =
-      static_cast<int32_t>(static_environment.NumYVoxels());
+      static_cast<int32_t>(output_environment.NumYVoxels());
   const int32_t num_z_voxels =
-      static_cast<int32_t>(static_environment.NumZVoxels());
+      static_cast<int32_t>(output_environment.NumZVoxels());
 
   // Lambda for the raycasting of a single pointcloud.
   const auto per_item_work = [&](const int32_t, const int64_t pointcloud_index)
@@ -161,8 +160,8 @@ VoxelizerRuntime DevicePointCloudVoxelizer::DoVoxelizePointClouds(
 
   std::unique_ptr<FilterGridHandle> filter_grid =
       helper_interface_->PrepareFilterGrid(
-          static_environment.NumTotalVoxels(),
-          static_environment.GetImmutableRawData().data());
+          output_environment.NumTotalVoxels(),
+          output_environment.GetImmutableRawData().data());
 
   helper_interface_->FilterTrackingGrids(
       *tracking_grids, percent_seen_free, outlier_points_threshold,

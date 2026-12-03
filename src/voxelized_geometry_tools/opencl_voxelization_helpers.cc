@@ -331,13 +331,13 @@ const char* kFilterGridsKernelCode = R"(
 void kernel FilterGrids(
     const int num_cells, const int num_grids, global const int* tracking_grid,
     global float* filter_grid, const float percent_seen_free,
-    const int outlier_points_threshold, const int num_cameras_seen_free)
+    const int outlier_points_threshold, const int num_cameras_seen_free,
+    const int overwrite_filled)
 {
   const int voxel_index = get_global_id(0);
   const float current_occupancy = filter_grid[voxel_index];
-  // Filled cells stay filled, we don't work with them.
-  // We only change cells that are unknown or empty.
-  if (current_occupancy <= 0.5f)
+  // If enabled, filled cells stay filled, and we only set unknown or empty.
+  if (current_occupancy <= 0.5f || overwrite_filled)
   {
     int cameras_seen_filled = 0;
     int cameras_seen_free = 0;
@@ -733,7 +733,7 @@ public:
   void FilterTrackingGrids(
       const TrackingGridsHandle& tracking_grids, const float percent_seen_free,
       const int32_t outlier_points_threshold,
-      const int32_t num_cameras_seen_free,
+      const int32_t num_cameras_seen_free, const bool overwrite_filled,
       FilterGridHandle& filter_grid) override
   {
     const OpenCLTrackingGridsHandle& real_tracking_grids =
@@ -752,6 +752,7 @@ public:
     filter_kernel.setArg(4, percent_seen_free);
     filter_kernel.setArg(5, outlier_points_threshold);
     filter_kernel.setArg(6, num_cameras_seen_free);
+    filter_kernel.setArg(7, static_cast<int32_t>(overwrite_filled));
     const cl_int err = queue_->enqueueNDRangeKernel(
         filter_kernel, cl::NullRange,
         cl::NDRange(static_cast<size_t>(real_tracking_grids.NumCellsPerGrid())),

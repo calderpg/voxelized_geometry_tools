@@ -360,15 +360,15 @@ void FilterGrids(
     const int64_t num_cells, const int32_t num_grids,
     const int32_t* const device_tracking_grids_ptr,
     float* const device_filter_grid_ptr, const float percent_seen_free,
-    const int32_t outlier_points_threshold, const int32_t num_cameras_seen_free)
+    const int32_t outlier_points_threshold, const int32_t num_cameras_seen_free,
+    const bool overwrite_filled)
 {
   const int32_t voxel_index = blockIdx.x * blockDim.x + threadIdx.x;
   if (voxel_index < num_cells)
   {
     const float current_occupancy = device_filter_grid_ptr[voxel_index];
-    // Filled cells stay filled, we don't work with them.
-    // We only change cells that are unknown or empty.
-    if (current_occupancy <= 0.5f)
+    // If enabled, filled cells stay filled, and we only set unknown or empty.
+    if (current_occupancy <= 0.5f || overwrite_filled)
     {
       int32_t cameras_seen_filled = 0;
       int32_t cameras_seen_free = 0;
@@ -710,7 +710,7 @@ public:
   void FilterTrackingGrids(
       const TrackingGridsHandle& tracking_grids, const float percent_seen_free,
       const int32_t outlier_points_threshold,
-      const int32_t num_cameras_seen_free,
+      const int32_t num_cameras_seen_free, const bool overwrite_filled,
       FilterGridHandle& filter_grid) override
   {
     const CudaTrackingGridsHandle& real_tracking_grids =
@@ -726,7 +726,8 @@ public:
         real_tracking_grids.NumCellsPerGrid(),
         static_cast<int32_t>(real_tracking_grids.GetNumTrackingGrids()),
         real_tracking_grids.GetBuffer(), real_filter_grid.GetBuffer(),
-        percent_seen_free, outlier_points_threshold, num_cameras_seen_free);
+        percent_seen_free, outlier_points_threshold, num_cameras_seen_free,
+        overwrite_filled);
     CudaCheckErrors(
         cudaGetLastError(), "Failed to dispatch FilterGrids kernel");
   }

@@ -447,9 +447,8 @@ void CpuPointCloudVoxelizer::DoCombineAndFilterGrids(
   const auto per_item_work = [&](const int32_t, const int64_t voxel_index)
   {
     auto& current_cell = filtered_grid.GetDataIndexMutable(voxel_index);
-    // Filled cells stay filled, we don't work with them.
-    // We only change cells that are unknown or empty.
-    if (current_cell.Occupancy() <= 0.5)
+    // If enabled, filled cells stay filled, and we only set unknown or empty.
+    if (current_cell.Occupancy() <= 0.5 || filter_options.OverwriteFilled())
     {
       int32_t seen_filled = 0;
       int32_t seen_free = 0;

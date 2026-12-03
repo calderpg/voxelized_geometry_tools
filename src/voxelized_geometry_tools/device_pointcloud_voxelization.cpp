@@ -155,8 +155,8 @@ VoxelizerRuntime DevicePointCloudVoxelizer::DoVoxelizePointClouds(
       static_cast<float>(filter_options.PercentSeenFree());
   const int32_t outlier_points_threshold =
       filter_options.OutlierPointsThreshold();
-  const int32_t num_cameras_seen_free =
-      filter_options.NumCamerasSeenFree();
+  const int32_t num_cameras_seen_free = filter_options.NumCamerasSeenFree();
+  const bool overwrite_filled = filter_options.OverwriteFilled();
 
   std::unique_ptr<FilterGridHandle> filter_grid =
       helper_interface_->PrepareFilterGrid(
@@ -165,7 +165,7 @@ VoxelizerRuntime DevicePointCloudVoxelizer::DoVoxelizePointClouds(
 
   helper_interface_->FilterTrackingGrids(
       *tracking_grids, percent_seen_free, outlier_points_threshold,
-      num_cameras_seen_free, *filter_grid);
+      num_cameras_seen_free, overwrite_filled, *filter_grid);
 
   // Retrieve & return
   helper_interface_->RetrieveFilteredGrid(

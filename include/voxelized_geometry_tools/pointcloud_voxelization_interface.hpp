@@ -22,10 +22,11 @@ class PointCloudVoxelizationFilterOptions
 public:
   PointCloudVoxelizationFilterOptions(
       const double percent_seen_free, const int32_t outlier_points_threshold,
-      const int32_t num_cameras_seen_free)
+      const int32_t num_cameras_seen_free, const bool overwrite_filled)
       : percent_seen_free_(percent_seen_free),
         outlier_points_threshold_(outlier_points_threshold),
-        num_cameras_seen_free_(num_cameras_seen_free)
+        num_cameras_seen_free_(num_cameras_seen_free),
+        overwrite_filled_(overwrite_filled)
   {
     if (percent_seen_free_ <= 0.0 || percent_seen_free_ > 1.0)
     {
@@ -44,13 +45,16 @@ public:
   PointCloudVoxelizationFilterOptions()
       : percent_seen_free_(1.0),
         outlier_points_threshold_(1),
-        num_cameras_seen_free_(1) {}
+        num_cameras_seen_free_(1),
+        overwrite_filled_(true) {}
 
   double PercentSeenFree() const { return percent_seen_free_; }
 
   int32_t OutlierPointsThreshold() const { return outlier_points_threshold_; }
 
   int32_t NumCamerasSeenFree() const { return num_cameras_seen_free_; }
+
+  bool OverwriteFilled() const { return overwrite_filled_; }
 
   SeenAs CountsSeenAs(
       const int32_t seen_free_count, const int32_t seen_filled_count) const
@@ -89,6 +93,7 @@ private:
   double percent_seen_free_ = 1.0;
   int32_t outlier_points_threshold_ = 1;
   int32_t num_cameras_seen_free_ = 1;
+  bool overwrite_filled_ = true;
 };
 
 class PointCloudWrapper

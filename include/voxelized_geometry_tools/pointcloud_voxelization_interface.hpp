@@ -22,10 +22,11 @@ class PointCloudVoxelizationFilterOptions
 public:
   PointCloudVoxelizationFilterOptions(
       const double percent_seen_free, const int32_t outlier_points_threshold,
-      const int32_t num_cameras_seen_free)
+      const int32_t num_cameras_seen_free, const bool overwrite_filled)
       : percent_seen_free_(percent_seen_free),
         outlier_points_threshold_(outlier_points_threshold),
-        num_cameras_seen_free_(num_cameras_seen_free)
+        num_cameras_seen_free_(num_cameras_seen_free),
+        overwrite_filled_(overwrite_filled)
   {
     if (percent_seen_free_ <= 0.0 || percent_seen_free_ > 1.0)
     {
@@ -44,13 +45,16 @@ public:
   PointCloudVoxelizationFilterOptions()
       : percent_seen_free_(1.0),
         outlier_points_threshold_(1),
-        num_cameras_seen_free_(1) {}
+        num_cameras_seen_free_(1),
+        overwrite_filled_(true) {}
 
   double PercentSeenFree() const { return percent_seen_free_; }
 
   int32_t OutlierPointsThreshold() const { return outlier_points_threshold_; }
 
   int32_t NumCamerasSeenFree() const { return num_cameras_seen_free_; }
+
+  bool OverwriteFilled() const { return overwrite_filled_; }
 
   SeenAs CountsSeenAs(
       const int32_t seen_free_count, const int32_t seen_filled_count) const
@@ -89,6 +93,7 @@ private:
   double percent_seen_free_ = 1.0;
   int32_t outlier_points_threshold_ = 1;
   int32_t num_cameras_seen_free_ = 1;
+  bool overwrite_filled_ = true;
 };
 
 class PointCloudWrapper
@@ -244,14 +249,14 @@ public:
   virtual ~PointCloudVoxelizationInterface() {}
 
   OccupancyMap VoxelizePointClouds(
-      const OccupancyMap& static_environment,
+      const OccupancyMap& prototype_environment,
       const PointCloudVoxelizationFilterOptions& filter_options,
       const std::vector<PointCloudWrapperSharedPtr>& pointclouds,
       const std::function<void(const VoxelizerRuntime&)>&
           runtime_log_fn = {}) const {
-    OccupancyMap output_environment = static_environment;
-    const auto voxelizer_runtime = VoxelizePointClouds(
-        static_environment, filter_options, pointclouds, output_environment);
+    OccupancyMap output_environment = prototype_environment;
+    const auto voxelizer_runtime =
+        VoxelizePointClouds(filter_options, pointclouds, output_environment);
     if (runtime_log_fn)
     {
       runtime_log_fn(voxelizer_runtime);
@@ -259,24 +264,16 @@ public:
     return output_environment;
   }
 
+  // NOTE: Filled voxels in output_environment are left unchanged! If you want
+  // the entire output environment populated every time, you must reset the
+  // output environment to empty (0.0) or unknown (0.5) occupancy first.
   VoxelizerRuntime VoxelizePointClouds(
-      const OccupancyMap& static_environment,
       const PointCloudVoxelizationFilterOptions& filter_options,
       const std::vector<PointCloudWrapperSharedPtr>& pointclouds,
       OccupancyMap& output_environment) const {
-    if (!static_environment.IsInitialized())
-    {
-      throw std::invalid_argument("!static_environment.IsInitialized()");
-    }
     if (!output_environment.IsInitialized())
     {
       throw std::invalid_argument("!output_environment.IsInitialized()");
-    }
-    if (static_environment.ControlSizes() != output_environment.ControlSizes())
-    {
-      throw std::invalid_argument(
-          "static_environment.ControlSizes() != "
-          "output_environment.ControlSizes()");
     }
     for (size_t idx = 0; idx < pointclouds.size(); idx++)
     {
@@ -288,12 +285,11 @@ public:
       }
     }
     return DoVoxelizePointClouds(
-        static_environment, filter_options, pointclouds, output_environment);
+        filter_options, pointclouds, output_environment);
   }
 
 protected:
   virtual VoxelizerRuntime DoVoxelizePointClouds(
-      const OccupancyMap& static_environment,
       const PointCloudVoxelizationFilterOptions& filter_options,
       const std::vector<PointCloudWrapperSharedPtr>& pointclouds,
       OccupancyMap& output_environment) const = 0;

@@ -161,7 +161,8 @@ public:
   virtual void FilterTrackingGrids(
       const TrackingGridsHandle& tracking_grids, const float percent_seen_free,
       const int32_t outlier_points_threshold,
-      const int32_t num_cameras_seen_free, FilterGridHandle& filter_grid) = 0;
+      const int32_t num_cameras_seen_free, const bool overwrite_filled,
+      FilterGridHandle& filter_grid) = 0;
 
   virtual void RetrieveTrackingGrid(
       const TrackingGridsHandle& tracking_grids,

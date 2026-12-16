@@ -242,8 +242,11 @@ TEST_P(PointCloudVoxelizationTestSuite, Test)
   const int32_t outlier_points_threshold = 1;
   // We only need one camera to see a voxel as free.
   const int32_t num_cameras_seen_free = 1;
+  // Do not overwrite filled cells.
+  const bool overwrite_filled = false;
   const PointCloudVoxelizationFilterOptions filter_options(
-      percent_seen_free, outlier_points_threshold, num_cameras_seen_free);
+      percent_seen_free, outlier_points_threshold, num_cameras_seen_free,
+      overwrite_filled);
 
   // Set dispatch parallelism options
   std::map<std::string, int32_t> parallelism_options;

@@ -264,9 +264,10 @@ public:
     return output_environment;
   }
 
-  // NOTE: Filled voxels in output_environment are left unchanged! If you want
-  // the entire output environment populated every time, you must reset the
-  // output environment to empty (0.0) or unknown (0.5) occupancy first.
+  // NOTE: if overwrite_filled is set to false, filled voxels in
+  // output_environment are left unchanged! If you want the entire output
+  // environment populated every time, either set overwrite_filled to true or
+  // reset output_environment to empty (0.0) or unknown (0.5) occupancy first.
   VoxelizerRuntime VoxelizePointClouds(
       const PointCloudVoxelizationFilterOptions& filter_options,
       const std::vector<PointCloudWrapperSharedPtr>& pointclouds,
